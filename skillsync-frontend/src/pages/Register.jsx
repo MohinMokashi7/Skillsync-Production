@@ -15,6 +15,7 @@ function Register() {
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [loadingMessage, setLoadingMessage] = useState("");
 
   const handleChange = (e) => {
     setFormData({
@@ -57,7 +58,6 @@ try {
     username: formData.email,
     password: formData.password,
   });
-console.log("LOGIN RESPONSE:", loginResponse.data);
   // 3️⃣ Store JWT
   localStorage.setItem("token", loginResponse.data.accessToken);
 
@@ -68,10 +68,16 @@ console.log("LOGIN RESPONSE:", loginResponse.data);
   }, 1200);
 
 } catch (err) {
-  console.log("REGISTER ERROR:", err.response);
-  setError(err.response?.data?.message || "Registration failed.");
+  const data = err.response?.data;
+  const message = typeof data === "string" ? data : data?.message;
+  setError(
+    err.response?.status === 400 && typeof message === "string" && message.trim()
+      ? message.trim()
+      : "Registration failed."
+  );
 } finally {
   clearTimeout(slowServerTimer);
+  setLoadingMessage("");
 }
   };
 
@@ -180,6 +186,7 @@ console.log("LOGIN RESPONSE:", loginResponse.data);
             />
           </div>
 
+          {loadingMessage && <p role="status">{loadingMessage}</p>}
           {error && (
             <p className="text-red-500 text-sm text-center">
               {error}
