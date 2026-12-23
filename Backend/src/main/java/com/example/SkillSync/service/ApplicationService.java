@@ -56,6 +56,10 @@ public class ApplicationService {
 
         User applicant= userRepository.findByEmail(email).orElseThrow(()->new RuntimeException("User not found"));
         ProjectPost project=projectPostRepository.findById(projectid).orElseThrow(()->new RuntimeException("project not found"));
+        if (!"OPEN".equals(project.getStatus())) {
+            throw new RuntimeException("This project is no longer accepting applications.");
+        }
+
         RequiredRole role=  requiredRoleRepository.findById(requestDto.getRequiredRoleId()).orElseThrow(()->new RuntimeException("role not found"));
 
 

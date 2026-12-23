@@ -12,7 +12,9 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -89,19 +91,34 @@ public class ProjectPostService {
         post.setTeamSize(projectPostDto.getTeamSize());
         post.setVisibility(projectPostDto.getVisibility());
 
-        // 🔥 Replace entire role list
-        post.getRequiredRoles().clear();
-
         if (projectPostDto.getRequiredRoleDto() != null) {
+            // Keep existing role IDs so applications remain linked across edits.
+            Map<Long, RequiredRole> remainingRoles = new HashMap<>();
+            for (RequiredRole role : post.getRequiredRoles()) {
+                remainingRoles.put(role.getId(), role);
+            }
 
             for (RequiredRoleDto roleDto : projectPostDto.getRequiredRoleDto()) {
-
-                RequiredRole role = new RequiredRole();
+                RequiredRole role;
+                if (roleDto.getId() == null) {
+                    role = new RequiredRole();
+                    role.setProjectPost(post);
+                    post.getRequiredRoles().add(role);
+                } else {
+                    role = remainingRoles.remove(roleDto.getId());
+                    if (role == null) {
+                        throw new IllegalArgumentException("Unknown or duplicate role for this project.");
+                    }
+                }
                 role.setRoleName(roleDto.getRoleName());
                 role.setRequiredSkills(roleDto.getRequiredSkills());
-                role.setProjectPost(post);
+            }
 
-                post.getRequiredRoles().add(role);
+            for (RequiredRole removed : remainingRoles.values()) {
+                if (!removed.getApplications().isEmpty()) {
+                    throw new IllegalArgumentException("Cannot remove a role with existing applications.");
+                }
+                post.getRequiredRoles().remove(removed);
             }
         }
 

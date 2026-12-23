@@ -45,9 +45,9 @@ function Dashboard() {
     }
 
     try {
-      const response = await axiosInstance.get(
-        `/projects/search?keyword=${searchTerm}`
-      );
+      const response = await axiosInstance.get("/projects/search", {
+        params: { keyword: searchTerm },
+      });
       setProjects(response.data);
     } catch (err) {
       console.log(err);

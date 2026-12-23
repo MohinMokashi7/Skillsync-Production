@@ -23,7 +23,6 @@ function ProjectDetails() {
     try {
       const response = await axiosInstance.get(`/projects/${id}`);
       setProject(response.data);
-      setFormData(response.data);
     } catch {
       setError("Failed to load project.");
     }
@@ -38,13 +37,25 @@ function ProjectDetails() {
     }
   };
 
+  const updateRole = (index, changes) => {
+    setFormData((draft) => ({
+      ...draft,
+      requiredRoleDto: draft.requiredRoleDto.map((role, i) =>
+        i === index ? { ...role, ...changes } : role
+      ),
+    }));
+  };
+
   const handleUpdate = async () => {
     try {
       await axiosInstance.put(`/projects/${project.id}`, formData);
       setEditMode(false);
       fetchProject();
     } catch (err) {
-      console.log(err);
+      const message = err.response?.data;
+      alert(typeof message === "string" && err.response.status === 400
+        ? message
+        : "Failed to update project.");
     }
   };
 
@@ -148,9 +159,7 @@ function ProjectDetails() {
                   <input
                     value={role.roleName || ""}
                     onChange={(e) => {
-                      const updated = [...formData.requiredRoleDto];
-                      updated[index].roleName = e.target.value;
-                      setFormData({ ...formData, requiredRoleDto: updated });
+                      updateRole(index, { roleName: e.target.value });
                     }}
                     placeholder="Role Name"
                     className="border px-3 py-2 rounded w-full mb-2"
@@ -159,10 +168,9 @@ function ProjectDetails() {
                   <input
                     value={(role.requiredSkills || []).join(", ")}
                     onChange={(e) => {
-                      const updated = [...formData.requiredRoleDto];
-                      updated[index].requiredSkills =
-                        e.target.value.split(",").map(s => s.trim());
-                      setFormData({ ...formData, requiredRoleDto: updated });
+                      updateRole(index, {
+                        requiredSkills: e.target.value.split(",").map(s => s.trim()),
+                      });
                     }}
                     placeholder="Comma separated skills"
                     className="border px-3 py-2 rounded w-full"
@@ -230,7 +238,10 @@ function ProjectDetails() {
         {/* EDIT BUTTON */}
         {isOwner && !editMode && (
           <button
-            onClick={() => setEditMode(true)}
+            onClick={() => {
+              setFormData(structuredClone(project));
+              setEditMode(true);
+            }}
             className="mt-6 bg-yellow-500 text-white px-4 py-2 rounded-lg"
           >
             Edit Project
@@ -250,7 +261,7 @@ function ProjectDetails() {
             <button
               onClick={() => {
                 setEditMode(false);
-                setFormData(project);
+                setFormData({});
               }}
               className="bg-gray-300 px-5 py-2 rounded-lg"
             >
