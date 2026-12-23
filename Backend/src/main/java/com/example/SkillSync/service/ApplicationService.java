@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 //all about applications
@@ -51,6 +52,14 @@ public class ApplicationService {
 
         return dto;
     }
+    private static Set<String> normalizeSkills(Set<String> skills) {
+        if (skills == null) return Set.of();
+        return skills.stream()
+                .filter(skill -> skill != null)
+                .map(skill -> skill.trim().toLowerCase(Locale.ROOT))
+                .collect(Collectors.toSet());
+    }
+
  //apply for project as user
     public ApplicationResponseDto applyToProject(String email,long projectid,ApplicationRequestDto requestDto){
 
@@ -74,42 +83,24 @@ public class ApplicationService {
         }
 
 
-        Set<String> userSkills = (applicant.getUserProfile() != null)
-                ? applicant.getUserProfile().getSkills()     //if true this line
-                : new HashSet<>();         //if false this line
+        Set<String> userSkills = applicant.getUserProfile() == null
+                ? Set.of()
+                : normalizeSkills(applicant.getUserProfile().getSkills());
+        Set<String> requiredSkills = normalizeSkills(role.getRequiredSkills());
 
-        Set<String> requiredSkills = role.getRequiredSkills();
-
-        long matchingskillcount=requiredSkills.stream()
-                .filter(skill->userSkills.contains(skill))
+        long matchingSkills = requiredSkills.stream()
+                .filter(userSkills::contains)
                 .count();
-
-        //{the everyskill from required skill will come one by one from stream and stored in skill one by one then we check if that skill is present in userskill and if yes then we count that}
-
-        /*long count = 0;
-for (String skill : requiredSkills) {
-    if (userSkills.contains(skill)) {
-        count++;
-    }
-}*/ //normal code for strem part
-
-        double requiredskill=requiredSkills.size();
-
-        //now do calculation to calculate score of applicant on based on his skills
-        double applicantscore;
-        if(requiredskill==0){
-            applicantscore=100;
-        }
-        else{
-            applicantscore= (matchingskillcount/requiredskill)*100;
-        }
+        double applicantScore = requiredSkills.isEmpty()
+                ? 100.0
+                : 100.0 * matchingSkills / requiredSkills.size();
 
         Application application=new Application();
         application.setApplicant(applicant);
         application.setCoverletter(requestDto.getCoverLetter());
         application.setProjectPost(project);
         application.setRequiredRole(role);
-        application.setMatchscore(applicantscore);
+        application.setMatchscore(applicantScore);
         application.setStatus("PENDING");
 
 

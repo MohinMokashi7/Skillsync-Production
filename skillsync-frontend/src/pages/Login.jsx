@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import axiosInstance from "../api/axiosInstance";
 import FullScreenLoader from "../components/FullScreenLoader"; // Import the loader
@@ -8,7 +8,10 @@ function Login() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const { state } = useLocation();
+  const [error, setError] = useState(
+    state?.expired ? "Your session expired. Please sign in again." : ""
+  );
   
   // New loading states
   const [loading, setLoading] = useState(false);
@@ -42,7 +45,7 @@ function Login() {
       // Brief delay so the user can actually see the "Fetching data" message
       setTimeout(() => navigate("/dashboard"), 500);
 
-    } catch (err) {
+    } catch {
       clearTimeout(slowServerTimer);
       setError("Invalid email or password");
     } finally {
